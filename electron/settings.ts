@@ -1,9 +1,8 @@
-// Settings persistence for BudgetLion. Stored as JSON in the user's home dir,
+// Settings persistence for BudgetLion. Stored as JSON in ~/.config/glowingcat,
 // mirroring the NeuroPanther Chat pattern.
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { configPath, writeConfigFile } from "./configPaths.js";
 
 export interface Settings {
   theme: "light" | "dark";
@@ -38,7 +37,7 @@ export interface Settings {
   aiRequestCount?: number;
 }
 
-const SETTINGS_PATH = join(homedir(), ".budgetlion-settings.json");
+const SETTINGS_PATH = configPath("budgetlion-settings.json");
 
 const DEFAULTS: Settings = {
   theme: "light",
@@ -64,7 +63,7 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(settings: Settings): void {
-  writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2), "utf8");
+  writeConfigFile(SETTINGS_PATH, JSON.stringify(settings, null, 2));
 }
 
 export function settingsPath(): string {

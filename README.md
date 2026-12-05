@@ -152,7 +152,7 @@ A database is a folder ("package") containing the SQLite file. From the **File**
 - Ledger and print/PDF fonts and sizes
 - AI vendor, model, and API keys
 - Opt-in automated price fetching for investment holdings
-- Settings are saved to `~/.budgetlion-settings.json`
+- Settings are saved to `~/.config/glowingcat/budgetlion-settings.json`
 
 ---
 

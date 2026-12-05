@@ -577,7 +577,7 @@ Open Settings from the **BudgetLion menu → Settings…** (⌘, / Ctrl+,).
 | Model | Select the model (fetched when a valid key is entered) |
 | API Key / credentials | Provider credentials (varies by vendor) |
 
-Settings are saved to `~/.budgetlion-settings.json`.
+Settings are saved to `~/.config/glowingcat/budgetlion-settings.json`.
 
 <div style="text-align: center;">
 
@@ -661,7 +661,7 @@ Configure the vendor, model, and API key in **Settings**.
 
 | File | Location | Purpose |
 |------|----------|---------|
-| App settings | `~/.budgetlion-settings.json` | Theme, currency, fonts, AI configuration, price-fetch toggle, window state |
+| App settings | `~/.config/glowingcat/budgetlion-settings.json` | Theme, currency, fonts, AI configuration, price-fetch toggle, window state |
 | Database folder | User-chosen (or the default location) | A "package" folder containing the SQLite database file |
 | Backups | User-chosen | ZIP archives created by Backup DB… (include a JSON export of accounts, categories, and recurring rules) |
 
@@ -710,7 +710,7 @@ In the import preview, amounts are shown in ledger convention — **payments/cre
 
 To reset all settings to defaults, quit BudgetLion and delete the settings file:
 
-- `~/.budgetlion-settings.json`
+- `~/.config/glowingcat/budgetlion-settings.json`
 
 Your financial data is stored separately in your database folder and is not affected.
 
