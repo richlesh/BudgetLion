@@ -173,7 +173,10 @@ function sortLedgerRows(
     })
     .map((x) => x.r);
 
-  return [...opening, ...sorted];
+  // The opening row sits at the OLDEST end of the ledger: last when sorted by
+  // date newest-first, otherwise first. Mirrors LedgerGrid's postSortRows so the
+  // client-side and infinite (large-account) modes place it identically.
+  return colId === "date" && dir === "desc" ? [...sorted, ...opening] : [...opening, ...sorted];
 }
 
 /** Display-sign for an account by id (−1 for liabilities), for matching the UI. */

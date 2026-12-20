@@ -9,6 +9,8 @@ import {
   type ColDef,
   type ColumnResizedEvent,
   type GridReadyEvent,
+  type PostSortRowsParams,
+  type SortChangedEvent,
   type ValueFormatterParams,
   type ValueParserParams,
 } from "ag-grid-community";
@@ -84,7 +86,22 @@ interface Props {
   bumpKey?: number;
   /** In infinite mode, whether the account has any reconciled row (opening-row lock). */
   accountHasReconciledOverride?: boolean;
+  /**
+   * Sort to apply when the grid mounts (e.g. on account switch). `null` means
+   * unsorted. Omitted = the default chronological sort (date ascending).
+   */
+  sort?: LedgerSort | null;
+  /** Fires when the user changes the sort column/direction (or clears it). */
+  onSortChange?: (sort: LedgerSort | null) => void;
 }
+
+/** A single-column ledger sort. */
+export interface LedgerSort {
+  colId: string;
+  dir: "asc" | "desc";
+}
+
+const DEFAULT_SORT: LedgerSort = { colId: "date", dir: "asc" };
 
 // Flat row shape fed to AG Grid.
 interface GridRow {
@@ -141,7 +158,15 @@ export function LedgerGrid({
   getPage,
   bumpKey,
   accountHasReconciledOverride,
+  sort,
+  onSortChange,
 }: Props) {
+  // Sort applied when the grid (re)mounts. Read via a ref so the user's own
+  // sort changes don't rebuild columnDefs (which would reset column widths).
+  const sortRef = useRef<LedgerSort | null>(sort === undefined ? DEFAULT_SORT : sort);
+  sortRef.current = sort === undefined ? DEFAULT_SORT : sort;
+  const onSortChangeRef = useRef(onSortChange);
+  onSortChangeRef.current = onSortChange;
   // Keep the latest callbacks/data in refs so `columnDefs` can be built once and
   // stay referentially stable. If columnDefs changed identity on every edit (e.g.
   // because onSetCategoryOrTransfer depends on the ledger), AG Grid would re-apply
@@ -403,7 +428,7 @@ export function LedgerGrid({
       const cols: ColDef<GridRow>[] = [
       // Date is editable for transactions and the opening row, but locked once a
       // transaction is reconciled.
-      { field: "date", headerName: "Date", editable: (p) => !p.data?.reconcileLocked, width: 120, sort: "asc" },
+      { field: "date", headerName: "Date", editable: (p) => !p.data?.reconcileLocked, width: 120 },
       {
         field: "payee",
         headerName: "Payee",
@@ -524,16 +549,48 @@ export function LedgerGrid({
           ),
       },
       ];
+      // Apply the remembered sort (date ascending by default) to its column;
+      // every other column starts unsorted.
+      const s = sortRef.current;
+      for (const c of cols) {
+        if (c.field) c.sort = s && s.colId === c.field ? s.dir : null;
+      }
       // Search results hide the running-balance column (a per-account running
       // balance over a filtered set is meaningless).
       return hideRunningBalance
         ? cols.filter((c) => c.field !== "runningBalanceCents")
         : cols;
     },
-    // Built once (stable): volatile callbacks/data are read via refs so edits
-    // don't recreate the column definitions and reset user column widths.
-    [money, hideRunningBalance]
+    // Stable across edits: volatile callbacks/data are read via refs so edits
+    // don't recreate the column definitions and reset user column widths. Rebuilt
+    // when the grid remounts (account switch or client/infinite mode change) so
+    // the remounted grid picks up the current remembered sort.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [money, hideRunningBalance, account.id, infinite]
   );
+
+  // Report user sort changes so the parent can carry them across accounts.
+  const onSortChanged = useCallback((e: SortChangedEvent) => {
+    const cb = onSortChangeRef.current;
+    if (!cb) return;
+    const col = e.api.getColumnState().find((c) => c.sort === "asc" || c.sort === "desc");
+    cb(col && col.colId ? { colId: col.colId, dir: col.sort as "asc" | "desc" } : null);
+  }, []);
+
+  // Client-side mode: keep the synthetic opening row at the OLDEST end of the
+  // ledger — last when sorted by date newest-first, first for any other sort (or
+  // none). The infinite mode's server-side sortLedgerRows applies the same rule.
+  const postSortRows = useCallback((params: PostSortRowsParams<GridRow>) => {
+    const nodes = params.nodes;
+    const i = nodes.findIndex((n) => n.data?.isOpening);
+    if (i < 0) return;
+    const [opening] = nodes.splice(i, 1);
+    const dateDesc = params.api
+      .getColumnState()
+      .some((c) => c.colId === "date" && c.sort === "desc");
+    if (dateDesc) nodes.push(opening);
+    else nodes.unshift(opening);
+  }, []);
 
   const onCellValueChanged = useCallback(
     (e: CellValueChangedEvent<GridRow>) => {
@@ -745,6 +802,8 @@ export function LedgerGrid({
         preventDefaultOnContextMenu
         onGridReady={onGridReady}
         onColumnResized={onColumnResized}
+        onSortChanged={onSortChanged}
+        {...(infinite ? {} : { postSortRows })}
         onSelectionChanged={(e) => {
           const ids = e.api
             .getSelectedRows()

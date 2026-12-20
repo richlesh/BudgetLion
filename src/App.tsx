@@ -22,7 +22,7 @@ import type {
 import { displaySign, formatCents } from "./core/money";
 import { isReconciledForAccount } from "./core/reconcile";
 import { ledgerToHtml } from "./core/export/html";
-import { LedgerGrid } from "./components/LedgerGrid";
+import { LedgerGrid, type LedgerSort } from "./components/LedgerGrid";
 import { GlobeIcon } from "./components/GlobeIcon";
 import type { CategoryChoice } from "./components/CategoryAccountEditor";
 import { NewAccountDialog } from "./components/NewAccountDialog";
@@ -78,6 +78,9 @@ export function App() {
   const [ledgerInfinite, setLedgerInfinite] = useState(false);
   const [ledgerBumpKey, setLedgerBumpKey] = useState(0);
   const [ledgerHasReconciled, setLedgerHasReconciled] = useState(false);
+  // Main-ledger sort, kept for the session so switching accounts preserves the
+  // column and direction. Each launch starts with date, newest first.
+  const [ledgerSort, setLedgerSort] = useState<LedgerSort | null>({ colId: "date", dir: "desc" });
   // Ledger date-range filter (toolbar). Defaults: Jan 1 of the current year → today.
   const [ledgerFrom, setLedgerFrom] = useState<string>(
     () => `${new Date().getFullYear()}-01-01`
@@ -2072,6 +2075,8 @@ export function App() {
                 }
                 bumpKey={ledgerBumpKey}
                 accountHasReconciledOverride={ledgerInfinite ? ledgerHasReconciled : undefined}
+                sort={ledgerSort}
+                onSortChange={setLedgerSort}
               />
             )}
           </>
