@@ -9,7 +9,10 @@ on:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-latest
+    # Pinned: on ubuntu-26.04 (ubuntu-latest since late 2026) rpmbuild fails when
+    # electron-builder's bundled fpm 1.9.3 builds the .rpm targets. The .deb
+    # targets still build there; 24.04 builds both.
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     strategy:
