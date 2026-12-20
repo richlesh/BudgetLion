@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type {
   Account,
   AggregateData,
@@ -66,7 +67,7 @@ export interface PaycheckDraft {
 const NONE = "";
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 function newKey(): string {
   return Math.random().toString(36).slice(2);

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { Account, Asset, AssetClass } from "../shared/types";
 import { parseCents } from "../core/money";
 import { parseAssetMeta } from "../core/assetRecord";
@@ -39,7 +40,7 @@ const ASSET_CLASSES: Array<{ value: AssetClass; label: string }> = [
 ];
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 /**

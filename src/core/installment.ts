@@ -12,6 +12,7 @@
 // contributes zero interest (all principal).
 
 import type { PlanBalance } from "../shared/types";
+import { localIsoDate } from "./localDate";
 
 /**
  * Memo prefix that marks a category leg as a late fee (vs. interest) in a plan's
@@ -317,7 +318,7 @@ function addMonthsIso(iso: string, n: number): string {
   const d = new Date(iso + "T00:00:00");
   if (Number.isNaN(d.getTime())) return iso;
   d.setMonth(d.getMonth() + n);
-  return d.toISOString().slice(0, 10);
+  return localIsoDate(d);
 }
 
 /**

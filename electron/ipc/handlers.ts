@@ -35,6 +35,7 @@ import type {
 } from "../../src/shared/types.js";
 import { buildLedger, currentBalance } from "../../src/core/balances.js";
 import { displaySign } from "../../src/core/money.js";
+import { todayIso } from "../../src/core/localDate.js";
 import { categoryDisplayName } from "../../src/core/categories.js";
 import {
   accountWorth,
@@ -471,7 +472,7 @@ export function registerIpcHandlers(): void {
       if (!account) throw new Error(`Account not found: ${accountId}`);
       const actuals = repo.transactionsForAccount(accountId);
       const rules = repo.listRecurringRules();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayIso();
       const horizonEnd = addMonthsISO(today, horizonMonths);
       return {
         rows: projectLedger(account, actuals, rules, today, horizonEnd),

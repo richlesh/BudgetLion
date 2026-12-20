@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { localIsoDate, todayIso } from "../core/localDate";
 import type { Account, Category, LoanPlan, PlanBalance } from "../shared/types";
 import { formatCents, parseCents, bpsToPercent, percentToBps } from "../core/money";
 import { projectPlanPayoff } from "../core/installment";
@@ -24,7 +25,7 @@ interface Props {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 /**
@@ -43,7 +44,7 @@ function nextDueDate(b: PlanBalance): string | null {
   // Add whole months for payments already made plus the next one. setMonth
   // normalizes overflow (e.g. Jan 31 + 1mo → Mar 3), which is fine for ordering.
   d.setMonth(d.getMonth() + b.paymentsMade + 1);
-  return d.toISOString().slice(0, 10);
+  return localIsoDate(d);
 }
 
 /**

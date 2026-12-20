@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { AdjustPlanInput, Category, LoanPlan, PlanBalance } from "../shared/types";
 import { formatCents, parseCents } from "../core/money";
 import { categoriesForDirection, categoryOptions } from "../core/categories";
@@ -21,7 +22,7 @@ interface Props {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 /**

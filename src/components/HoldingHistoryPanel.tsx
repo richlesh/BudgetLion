@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { localIsoDate } from "../core/localDate";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
 import type { AssetValuation, InvestmentTransaction, SecurityHolding } from "../shared/types";
@@ -42,7 +43,7 @@ function rangeStartISO(key: RangeKey): string | null {
   else if (key === "1y") d.setFullYear(d.getFullYear() - 1);
   else if (key === "3y") d.setFullYear(d.getFullYear() - 3);
   else if (key === "5y") d.setFullYear(d.getFullYear() - 5);
-  return d.toISOString().slice(0, 10);
+  return localIsoDate(d);
 }
 
 /**

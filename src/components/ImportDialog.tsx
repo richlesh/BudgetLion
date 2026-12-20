@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type {
   Account,
   CsvColumnMapping,
@@ -228,7 +229,7 @@ export function ImportDialog({ account, accounts, onCancel, onDone }: Props) {
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, amountCents: cents } : r)));
   }
   function addRow() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     // The new row's index is the current length; check it by default without
     // disturbing the existing rows' check state.
     setChecked((prev) => new Set(prev).add(rows.length));

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { Account, AccountType, Category, NewAccountInput } from "../shared/types";
 import { displaySign, parseCents, percentToBps } from "../core/money";
 import { categoriesForDirection, categoryOptions } from "../core/categories";
@@ -21,7 +22,7 @@ const TYPES: { value: AccountType; label: string }[] = [
 ];
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 export function NewAccountDialog({ categories, accounts, onCancel, onCreate }: Props) {

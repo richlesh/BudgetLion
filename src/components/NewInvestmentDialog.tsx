@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type {
   Account,
   Asset,
@@ -20,7 +21,7 @@ interface Props {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 const ACTIONS: { value: InvestmentAction; label: string }[] = [

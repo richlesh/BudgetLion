@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type {
   Account,
   Category,
@@ -55,7 +56,7 @@ const MODES: { value: EstimateMode; label: string }[] = [
 ];
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 const BLANK: NewRecurringRuleInput = {

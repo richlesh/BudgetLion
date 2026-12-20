@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { AssetValuation, SecurityHolding } from "../shared/types";
 import { MICRO } from "../shared/types";
 import { formatCents, parsePriceCents } from "../core/money";
@@ -12,7 +13,7 @@ interface Props {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 /** Per-share price (dollars string) from a valuation's micro-cents. */
 function priceStr(valueMicros: number): string {

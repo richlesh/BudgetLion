@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { Account, SecurityHolding } from "../shared/types";
 import { MICRO } from "../shared/types";
 import { formatCents, parsePriceCents } from "../core/money";
@@ -129,7 +130,7 @@ export function HoldingsPanel({ account, reloadKey, dark = false }: Props) {
   // with the last valuation's date (or today) and the price with the current one.
   const beginPrice = useCallback((h: SecurityHolding) => {
     setPricing(h.asset.id);
-    const iso = new Date().toISOString().slice(0, 10);
+    const iso = todayIso();
     setPriceDate(h.latestValuation?.asOfDate ?? iso);
     setPriceText(
       h.latestValuation ? (h.latestValuation.valueMicros / MICRO / 100).toString() : ""

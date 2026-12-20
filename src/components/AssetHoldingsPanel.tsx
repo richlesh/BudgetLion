@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { Account, AssetHolding, SecurityHolding } from "../shared/types";
 import { MICRO } from "../shared/types";
 import { formatCents, parsePriceCents } from "../core/money";
@@ -79,7 +80,7 @@ export function AssetHoldingsPanel({ account, reloadKey, dark = false }: Props) 
         if (cents == null || cents < 0) return;
         const rounded = Math.round(cents);
         const meta = parseAssetMeta(h.asset.metadata);
-        const asOfDate = meta.purchaseDate ?? new Date().toISOString().slice(0, 10);
+        const asOfDate = meta.purchaseDate ?? todayIso();
         await window.ledger.updateAsset({
           id: assetId,
           metadata: mergeAssetMeta(h.asset.metadata, { purchasePriceCents: rounded, purchaseDate: asOfDate }),

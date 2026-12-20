@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { Account, Category, LedgerRow, ReconcileInput, ReconcileAdjustment } from "../shared/types";
 import { formatCents, parseCents, isLiability, displaySign } from "../core/money";
 import { categoryOptions, categoryDisplayName } from "../core/categories";
@@ -26,7 +27,7 @@ interface AdjRow {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 /** Find a category id by its full display name (e.g. "Interest:Income"), or "". */

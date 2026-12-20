@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { todayIso } from "../core/localDate";
 import type { Account, AccountWorth } from "../shared/types";
 import { formatCents } from "../core/money";
 
@@ -61,7 +62,7 @@ export function NetWorthReport({ onClose }: Props) {
       assetTotal: at,
       liabilityTotal: lt,
       netWorth: at - lt,
-      asOf: new Date().toISOString().slice(0, 10),
+      asOf: todayIso(),
     };
   }, [accounts, worth]);
 

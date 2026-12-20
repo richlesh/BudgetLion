@@ -11,6 +11,7 @@
 import { recordValuation } from "../db/repository.js";
 import { loadSettings } from "../settings.js";
 import { MICRO } from "../../src/shared/types.js";
+import { todayIso } from "../../src/core/localDate.js";
 
 /** Result of attempting to price one asset's symbol. */
 export interface PriceFetchResult {
@@ -25,7 +26,7 @@ export interface PriceFetchResult {
 
 /** Today's date as ISO (YYYY-MM-DD), local time. */
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 interface YahooChartMeta {
