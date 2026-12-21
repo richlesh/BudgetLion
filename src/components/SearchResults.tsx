@@ -118,8 +118,19 @@ export function SearchResults({ data, criteria, dark, onClose, onReload, onToast
   const rowsForAccount = useCallback(
     (account: Account): LedgerRow[] => {
       const rows = buildLedger(account, data.transactions, splitsByTx, tradeByTxn);
+      // For category searches (e.g. a pie drill-down), list a transaction only
+      // under the account that owns it (its from/to account), not under accounts
+      // that only receive a split transfer leg. Otherwise a paycheck deposited to
+      // checking also shows in the 401(k) group via its 401(k) deduction leg.
+      const ownedOnly = matchedCategorySet.size > 0;
       const matched = rows.filter(
-        (r) => r.kind === "transaction" && r.transaction && matchingIds.has(r.transaction.id)
+        (r) =>
+          r.kind === "transaction" &&
+          r.transaction &&
+          matchingIds.has(r.transaction.id) &&
+          (!ownedOnly ||
+            r.transaction.fromAccountId === account.id ||
+            r.transaction.toAccountId === account.id)
       );
       if (matchedCategorySet.size === 0) return matched;
       // When the search matched a category, a split transaction should show only
