@@ -90,8 +90,10 @@ function pickDeductionAmount(afterLabel: string): number | null {
   if (nonPct.length === 0) return null;
   // If the first token looks like a rate (small, no thousands sep) AND there's a
   // larger following amount, skip it. A lone value is taken as-is.
+  // Exactly two plain numbers is almost always "current  YTD", so take the
+  // first. (Rate columns come with a third YTD value: "rate current YTD".)
   if (
-    nonPct.length >= 2 &&
+    nonPct.length >= 3 &&
     nonPct[0].cents < 1000 && // < $10.00
     !nonPct[0].hasThousands &&
     nonPct[1].cents > nonPct[0].cents
@@ -155,6 +157,7 @@ function firstDateIso(s: string): string | null {
 const DATE_LABELS: Array<{ re: RegExp; priority: number }> = [
   { re: /\b(pay\s*date|advice\s*date|check\s*date|deposit\s*date)\b/i, priority: 1 },
   { re: /\b(pay\s*period\s*end(ing)?|period\s*end(ing)?|pay\s*period\s*to)\b/i, priority: 2 },
+  { re: /(?:^|\s)date\s*:/i, priority: 3 },
 ];
 
 /** Lines we never treat as an employer name (labels, totals, boilerplate). */
@@ -188,6 +191,25 @@ function extractEmployer(lines: string[]): string | null {
     if (!/[A-Za-z]/.test(name)) continue;
     return name.replace(/\s{2,}/g, " ");
   }
+  // 1a) Column layout: a header row with a "Company" column and the value in the
+  //     same column of the next line (e.g. "Name  Company  Employee ID ...").
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const hs = lines[i].split(/\s{2,}/).map((x) => x.trim());
+    const ci = hs.findIndex((x) => /^(company|employer)(\s+name)?$/i.test(x));
+    if (ci < 0 || hs.length < 2) continue;
+    const vs = lines[i + 1].split(/\s{2,}/).map((x) => x.trim());
+    const v = vs[ci];
+    if (v && /[A-Za-z]{2,}/.test(v) && !looksLikePhone(v) && !/^\d+$/.test(v)) return v;
+  }
+  // 1b) A column segment in the header that ends in a company suffix
+  //     (Inc, LLC, Corp, Ltd, ...), e.g. "... Baker College Professional Services, Inc.".
+  const suffixRe = /^(?:[A-Z0-9][\w&.'-]*)(?: [A-Za-z&][\w&.'-]*)*,? (?:Inc|LLC|L\.L\.C|Corp|Corporation|Co|Company|Ltd|LLP)\b\.?$/;
+  for (const line of lines.slice(0, 12)) {
+    for (const seg of line.split(/\s{2,}/)) {
+      const s = seg.trim();
+      if (suffixRe.test(s) && !/\b(for|statement)\b/i.test(s)) return s;
+    }
+  }
   // 2) Heuristic: first few lines, pick the first that looks like a company name.
   for (const line of lines.slice(0, 6)) {
     const l = line.trim();
@@ -208,7 +230,7 @@ const LABEL_PATTERNS: Array<{ re: RegExp; label: string; kind: "gross" | "net" |
   { re: /\b(gross\s*(pay|earnings|wages|income)?|total\s*(gross|earnings|pay|wages)|current\s*(gross|earnings)|taxable\s*gross|gross\s*amount)\b/i, label: "Gross Pay", kind: "gross" },
   { re: /\b(net\s*(pay|check|deposit|amount|earnings)?|take[-\s]*home(\s*pay)?|net\s*direct\s*deposit)\b/i, label: "Net Pay", kind: "net" },
   { re: /\bfed(eral)?\s*(income)?\s*(tax|w\/?h|withhold\w*)\b/i, label: "Federal Income Tax", kind: "deduction" },
-  { re: /\b(social\s*security|oasdi|fica[-\s/]*ss|fica[-\s/]*oasdi|ss[-\s/]*ee|oasdi[-\s/]*ee)\b/i, label: "Social Security", kind: "deduction" },
+  { re: /\b(social\s*security|soc\.?\s*sec(urity)?|oasdi|fica[-\s/]*ss|fica[-\s/]*oasdi|fica[-\s/]*oad|ss[-\s/]*ee|oasdi[-\s/]*ee)\b/i, label: "Social Security", kind: "deduction" },
   { re: /\b(medicare|fica[-\s/]*med|med[-\s/]*ee|hi[-\s/]*ee)\b/i, label: "Medicare", kind: "deduction" },
   { re: /\bstate\s*(income)?\s*(tax|w\/?h|withhold\w*)\b/i, label: "State Income Tax", kind: "deduction" },
   { re: /\b(local|city)\s*(income)?\s*tax\b/i, label: "Local Tax", kind: "deduction" },
@@ -242,17 +264,86 @@ export function parsePaycheckText(text: string): ParsedPaycheck {
   // Best pay date found so far, tracked with its label priority (lower wins).
   let date: string | null = null;
   let datePriority = Infinity;
-  for (const line of lines) {
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
     for (const dl of DATE_LABELS) {
       if (dl.priority >= datePriority) continue; // already have an equal/better one
       const m = dl.re.exec(line);
       if (!m) continue;
       // Look for the date AFTER the label on the same line.
-      const iso = firstDateIso(line.slice((m.index ?? 0) + m[0].length));
+      let iso = firstDateIso(line.slice((m.index ?? 0) + m[0].length));
+      // Column layout: header "Pay Period Begin  Pay Period End  Check Date" with
+      // the dates on the next line. Match by order among the date columns.
+      if (!iso && li + 1 < lines.length) {
+        const hs = line.split(/\s{2,}/).map((x) => x.trim());
+        const dateCols = hs.filter((x) => /\b(date|begin|end(ing)?)\b/i.test(x));
+        const ci = dateCols.findIndex((x) => dl.re.test(x));
+        const vals = lines[li + 1].match(/\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b/g);
+        if (ci >= 0 && vals && vals.length === dateCols.length) iso = firstDateIso(vals[ci]);
+      }
       if (iso) {
         date = iso;
         datePriority = dl.priority;
       }
+    }
+  }
+
+  // Header-row layout: "... Gross Pay   Net Pay ..." with the values on the next
+  // line (e.g. "V6658096  $0.00  $573.75  $529.85"). The values line may start
+  // with an id, so the generic next-line fallback below can't see it. Gross and
+  // Net are adjacent columns, so take the last two dollar amounts on that line.
+  for (let i = 0; i + 1 < lines.length; i++) {
+    const g = /\bgross\s*pay\b/i.exec(lines[i]);
+    const n = /\bnet\s*pay\b/i.exec(lines[i]);
+    if (!g || !n || g.index > n.index) continue;
+    const moneyRe = /(?<![\w.])\(?-?\$?\s*\d{1,3}(?:,\d{3})*\.\d{2}\)?(?![\w.])/g;
+    // Prefer exact column positions when the values row lines up with the header
+    // (optionally with a leading row label such as "Current").
+    const hs = lines[i].split(/\s{2,}/).map((x) => x.trim());
+    const vs = lines[i + 1].split(/\s{2,}/).map((x) => x.trim());
+    const gi = hs.findIndex((x) => /^gross\s*pay$/i.test(x));
+    const ni = hs.findIndex((x) => /^net\s*pay$/i.test(x));
+    const off = vs.length - hs.length;
+    let gTok: string | undefined, nTok: string | undefined;
+    if (gi >= 0 && ni >= 0 && (off === 0 || off === 1)) {
+      gTok = vs[gi + off];
+      nTok = vs[ni + off];
+      if (!gTok || !nTok || !/^\(?-?\$?\s*[\d,]+\.\d{2}\)?$/.test(gTok) || !/^\(?-?\$?\s*[\d,]+\.\d{2}\)?$/.test(nTok)) gTok = nTok = undefined;
+    }
+    const toks = lines[i + 1].match(moneyRe);
+    if (gTok == null && (!toks || toks.length < 2)) continue;
+    const gc = firstAmountCents(gTok ?? toks![toks!.length - 2]);
+    const nc = firstAmountCents(nTok ?? toks![toks!.length - 1]);
+    if (gc == null || nc == null) continue;
+    grossCents = Math.abs(gc);
+    netCents = Math.abs(nc);
+    seen.add("Gross Pay");
+    seen.add("Net Pay");
+    break;
+  }
+
+  // Summary-row layout: a header like
+  //   "EMP. NO.  CURRENT EARNINGS  DEDUCTIONS  NET PAY  YTD EARNINGS ..."
+  // followed by "300693448  1,750.00  182.71  1,567.29  9,450.00 ...". The row
+  // starts with an employee number, so the generic fallbacks would misread it.
+  // Take the decimal amounts in order: earnings (gross), deductions, net pay.
+  if (!seen.has("Gross Pay")) {
+    for (let i = 0; i + 1 < lines.length; i++) {
+      const h = lines[i];
+      const ge = /\bcurrent\s*earnings\b/i.exec(h);
+      const de = /\bdeductions\b/i.exec(h);
+      const np = /\bnet\s*pay\b/i.exec(h);
+      if (!ge || !de || !np || !(ge.index < de.index && de.index < np.index)) continue;
+      const toks = lines[i + 1].match(/(?<![\w.])\(?-?\$?\s*\d{1,3}(?:,\d{3})*\.\d{2}\)?(?![\w.])/g);
+      if (!toks || toks.length < 3) continue;
+      const gc = firstAmountCents(toks[0]);
+      const nc = firstAmountCents(toks[2]);
+      if (gc == null || nc == null) continue;
+      grossCents = Math.abs(gc);
+      netCents = Math.abs(nc);
+      seen.add("Gross Pay");
+      seen.add("Net Pay");
+      break;
     }
   }
 
@@ -262,6 +353,8 @@ export function parsePaycheckText(text: string): ParsedPaycheck {
       const m = p.re.exec(line);
       if (!m) continue;
       if (seen.has(p.label)) continue;
+      // "Federal Withholding - Taxable Wages 312.50" is a wage base, not a withholding.
+      if (p.kind === "deduction" && /\btaxable\b/i.test(line)) continue;
       // Extract the amount from the text AFTER the matched label, so digits that
       // are part of the label itself (e.g. the "401" in "401(k)") aren't mistaken
       // for the amount.

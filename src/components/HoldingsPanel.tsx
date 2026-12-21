@@ -7,6 +7,49 @@ import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { HoldingHistoryPanel } from "./HoldingHistoryPanel";
 import { ValuationsEditor } from "./ValuationsEditor";
 import { TradesEditor } from "./TradesEditor";
+import { TrashIcon } from "./TrashIcon";
+
+const svgProps = {
+  width: 15,
+  height: 15,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+/** Line-chart icon (axes + a rising polyline). */
+function LineChartIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M3 3v18h18" />
+      <polyline points="7 15 11 10 14 13 20 6" />
+    </svg>
+  );
+}
+
+/** Pencil icon. */
+function PencilIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+/** Dollar-sign icon drawn as an SVG so it aligns exactly with the other icons. */
+function DollarIcon() {
+  return (
+    <svg {...svgProps}>
+      <line x1="12" y1="2" x2="12" y2="22" />
+      <path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  );
+}
 
 interface Props {
   account: Account; // an investment account
@@ -162,6 +205,21 @@ export function HoldingsPanel({ account, reloadKey, dark = false }: Props) {
     }
   }, [pricing, priceText, priceDate, load]);
 
+  // Delete a holding that has no transactions (the trash button is only enabled then).
+  const deleteHolding = useCallback(
+    async (h: SecurityHolding) => {
+      if (h.txnCount !== 0) return;
+      if (!window.confirm(`Delete the holding “${h.asset.symbol || h.asset.name}”?`)) return;
+      try {
+        await window.ledger.deleteAsset(h.asset.id);
+        await load();
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : "Could not delete the holding.");
+      }
+    },
+    [load]
+  );
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
     setStatus(null);
@@ -210,6 +268,7 @@ export function HoldingsPanel({ account, reloadKey, dark = false }: Props) {
               <th className="num">Shares</th>
               <th className="num">Price</th>
               <th className="num">Market Value</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -358,6 +417,45 @@ export function HoldingsPanel({ account, reloadKey, dark = false }: Props) {
                   <td className="num">
                     {priced ? formatCents(h.marketValueCents, currency) : "—"}
                   </td>
+                  <td className="num" style={{ whiteSpace: "nowrap" }}>
+                    <button
+                      className="secondary icon-btn"
+                      title="Price history chart"
+                      aria-label={`History for ${h.asset.name}`}
+                      onClick={() => setHistoryFor(h)}
+                    >
+                      <LineChartIcon />
+                    </button>{" "}
+                    <button
+                      className="secondary icon-btn"
+                      title="Edit transactions"
+                      aria-label={`Edit transactions for ${h.asset.name}`}
+                      onClick={() => setTradesFor(h)}
+                    >
+                      <PencilIcon />
+                    </button>{" "}
+                    <button
+                      className="secondary icon-btn"
+                      title="Edit valuations"
+                      aria-label={`Edit valuations for ${h.asset.name}`}
+                      onClick={() => setValuationsFor(h)}
+                    >
+                      <DollarIcon />
+                    </button>{" "}
+                    <button
+                      className="secondary icon-btn"
+                      disabled={h.txnCount !== 0}
+                      title={
+                        h.txnCount !== 0
+                          ? "Can't delete: this holding has transactions. Delete them first (right-click → Edit Transactions…)."
+                          : "Delete this holding"
+                      }
+                      aria-label={`Delete ${h.asset.name}`}
+                      onClick={() => void deleteHolding(h)}
+                    >
+                      <TrashIcon />
+                    </button>
+                  </td>
                 </tr>
               );
             })}
@@ -369,6 +467,7 @@ export function HoldingsPanel({ account, reloadKey, dark = false }: Props) {
               <td className="num"></td>
               <td className="num"></td>
               <td className="num">{formatCents(totalMarket, currency)}</td>
+              <td></td>
             </tr>
           </tfoot>
         </table>

@@ -513,6 +513,8 @@ export interface SecurityHolding {
   sharesMicro: number; // net shares x1e6 from all lots
   latestValuation: AssetValuation | null;
   marketValueCents: number; // sharesMicro * latest price
+  /** Number of (non-deleted) investment transactions for this holding. */
+  txnCount?: number;
 }
 
 /**

@@ -210,11 +210,18 @@ export function searchTransactionIds(data: AggregateData, c: SearchCriteria): Se
  * results are grouped under ONLY that account — the counterparty side of a
  * transfer in another account is not shown. When null, all touched accounts are
  * returned (multi-account results).
+ *
+ * When `primaryOnly` is true (category searches, e.g. a pie-chart drill-down),
+ * a transaction counts only for the accounts it directly owns (from/to), not
+ * for accounts reached through a split transfer leg. A paycheck's federal-tax
+ * leg is then listed once, under the deposit account, rather than also under the
+ * 401(k)/HSA accounts that merely receive other legs.
  */
 export function accountsWithMatches(
   data: AggregateData,
   matchingIds: Set<string>,
-  scopeAccountId: string | null = null
+  scopeAccountId: string | null = null,
+  primaryOnly = false
 ): string[] {
   // Single-account search: group everything under just that account.
   if (scopeAccountId) {
@@ -232,7 +239,10 @@ export function accountsWithMatches(
     if (!matchingIds.has(tx.id)) continue;
     const splits = splitsByTx.get(tx.id) ?? [];
     for (const a of data.accounts) {
-      if (touchesAccount(tx, splits, a.id)) withMatch.add(a.id);
+      const touches = primaryOnly
+        ? tx.fromAccountId === a.id || tx.toAccountId === a.id
+        : touchesAccount(tx, splits, a.id);
+      if (touches) withMatch.add(a.id);
     }
   }
   return data.accounts.filter((a) => withMatch.has(a.id)).map((a) => a.id);

@@ -50,8 +50,13 @@ interface Props {
 export function SearchResults({ data, criteria, dark, onClose, onReload, onToast, onEditSplit, onApplyToInstallment }: Props) {
   const matchingIds = useMemo(() => searchTransactionIds(data, criteria), [data, criteria]);
   const groupAccountIds = useMemo(
-    () => accountsWithMatches(data, matchingIds, criteria.accountId),
-    [data, matchingIds, criteria.accountId]
+    () => {
+      // For category searches, list each transaction only under the accounts it
+      // directly owns (not accounts reached via a split transfer leg).
+      const byCategory = !!criteria.categoryId || (criteria.categoryIds?.length ?? 0) > 0;
+      return accountsWithMatches(data, matchingIds, criteria.accountId, byCategory);
+    },
+    [data, matchingIds, criteria.accountId, criteria.categoryId, criteria.categoryIds]
   );
 
   // Investment trade info (ticker/shares/price) for the matched transactions, so

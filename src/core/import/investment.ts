@@ -74,10 +74,13 @@ function findHeader(grid: string[][]): { index: number; cols: HeaderIndex } | nu
 
 /** Parse a possibly-quoted, comma-grouped number (e.g. "1,345.80" or "-1,021.732"). */
 function parseNumber(s: string): number | null {
-  const cleaned = s.replace(/[",\s]/g, "");
+  // Also accept currency symbols ("$354.50") and accounting negatives ("($12.00)").
+  const negative = /^\s*\(.*\)\s*$/.test(s);
+  const cleaned = s.replace(/[",$\s()]/g, "");
   if (cleaned === "" || cleaned === "-") return null;
   const v = Number(cleaned);
-  return Number.isFinite(v) ? v : null;
+  if (!Number.isFinite(v)) return null;
+  return negative ? -Math.abs(v) : v;
 }
 
 /**

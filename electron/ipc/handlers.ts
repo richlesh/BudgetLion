@@ -293,9 +293,13 @@ export function registerIpcHandlers(): void {
     const assets = repo.listAssets(accountId).filter((a) => a.assetClass === "security");
     const valuationsByAsset = repo.allValuationsByAsset();
     const lotsByAsset = repo.allInvestmentTxnsByAsset();
-    return assets.map((a) =>
-      securityHolding(a, lotsByAsset.get(a.id) ?? [], valuationsByAsset.get(a.id) ?? [])
-    );
+    return assets.map((a) => {
+      const lots = lotsByAsset.get(a.id) ?? [];
+      return {
+        ...securityHolding(a, lots, valuationsByAsset.get(a.id) ?? []),
+        txnCount: lots.filter((l) => l.deletedAt == null).length,
+      };
+    });
   });
 
   // ---- Phase 2: automated price fetching (opt-in) ----

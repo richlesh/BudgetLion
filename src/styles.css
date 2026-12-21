@@ -850,6 +850,17 @@ button.danger {
   align-items: center;
 }
 
+/* Let inputs/selects shrink below their intrinsic width so the row never
+   overflows the dialog; keep the remove (✕) button always visible. */
+.paycheck-row > input,
+.paycheck-row > select {
+  min-width: 0;
+}
+
+.paycheck-row > button {
+  flex: 0 0 auto;
+}
+
 .paycheck-summary {
   display: flex;
   flex-wrap: wrap;

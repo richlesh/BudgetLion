@@ -1,6 +1,6 @@
 ![app_icon_256](resources/app_icon_256.png)
 
-# BudgetLion v1.7.1
+# BudgetLion v1.7.2
 
 A cross-platform personal-finance ledger with double-entry accounting, built with Electron, React, and SQLite.
 

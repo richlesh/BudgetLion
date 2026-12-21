@@ -334,7 +334,32 @@ export function ChartsPanel({ account, dark, onClose, onToast, onOpenSearch }: P
         <div className="empty">No transactions in the selected range.</div>
       ) : (
         <div className="charts-grid">
-          <div className="chart-card">
+          <div className="chart-card" style={{ position: "relative" }}>
+            {drillPath.length > 0 && (
+              <button
+                type="button"
+                className="secondary icon-btn"
+                style={{ position: "absolute", top: 8, left: 8, zIndex: 1 }}
+                title="Up one level"
+                aria-label="Up one level"
+                onClick={() => drillTo(drillPath.length - 1)}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 19V5" />
+                  <path d="M5 12l7-7 7 7" />
+                </svg>
+              </button>
+            )}
             <div className="pie-mode-toggle">
               <span className={pieMode === "expense" ? "active" : ""}>Expenses</span>
               <button

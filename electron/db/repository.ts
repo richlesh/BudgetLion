@@ -2693,13 +2693,20 @@ export function commitInvestmentImport(
   const run = db.transaction((): number => {
     // Build a name -> assetId map from existing securities in this account.
     const existing = listAssets(accountId).filter((a) => a.assetClass === "security");
+    // Match by ticker symbol first, then by name. A CSV that lists "VIGIX" matches
+    // an existing holding named "VANGUARD MORN GROWTH INDEX" whose symbol is VIGIX.
     const byName = new Map<string, string>();
     for (const a of existing) byName.set(a.name.toLowerCase(), a.id);
+    const bySymbol = new Map<string, string>();
+    for (const a of existing) {
+      const sym = (a.symbol ?? "").trim().toLowerCase();
+      if (sym && !bySymbol.has(sym)) bySymbol.set(sym, a.id);
+    }
 
     let count = 0;
     for (const r of rows) {
-      const key = r.securityName.toLowerCase();
-      let assetId = byName.get(key);
+      const key = r.securityName.trim().toLowerCase();
+      let assetId = bySymbol.get(key) ?? byName.get(key);
       if (!assetId) {
         const created = createAsset({
           accountId,
